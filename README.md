@@ -38,3 +38,9 @@ chmod +x index.x86_64 maze_core
    ```
 
    Then restart your Claude Code session. You should see `godot` listed when you run `claude mcp list`.
+
+## Web build
+
+瀏覽器不能啟動 `maze_core`，所以網頁版改用 `scripts/MazeCore.gd`（`c_src/maze_core.c` 的 GDScript 版）。同一個 seed 會產生同一個迷宮；改了其中一個，另一個也要跟著改。
+
+發佈：在 Actions 手動執行 **Publish web build**，會匯出並放到 GitHub Pages（Settings → Pages 的 Source 要先選 GitHub Actions）。

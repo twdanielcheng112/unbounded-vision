@@ -154,7 +154,8 @@ func _input(event: InputEvent) -> void:
 
 	if not _is_game_over:
 		return
-	if event.keycode == KEY_R:
+	# Quitting in a browser would leave a frozen picture, so Esc restarts there too
+	if event.keycode == KEY_R or (event.keycode == KEY_ESCAPE and OS.has_feature("web")):
 		get_viewport().set_input_as_handled()
 		get_tree().reload_current_scene()
 	elif event.keycode == KEY_ESCAPE:
@@ -380,6 +381,9 @@ func _maze_core_path() -> String:
 	return base_dir.path_join(exe_name)
 
 func _run_maze_core() -> Dictionary:
+	# The browser cannot start maze_core; MazeCore.gd does the same work there.
+	if OS.has_feature("web"):
+		return MazeCore.generate(int(Time.get_unix_time_from_system()))
 	var exe_path := _maze_core_path()
 	var out_path := ProjectSettings.globalize_path("user://maze_state.json")
 
@@ -408,6 +412,16 @@ func _run_maze_core() -> Dictionary:
 	return parsed
 
 func _run_maze_core_stats(stats: Dictionary) -> Dictionary:
+	# The browser cannot start maze_core; MazeCore.gd does the same work there.
+	if OS.has_feature("web"):
+		return MazeCore.stats(
+			int(stats.get("vision", 1)),
+			int(stats.get("chests", 0)),
+			int(stats.get("puzzles", 0)),
+			int(stats.get("enemies", 0)),
+			int(stats.get("explored", 0)),
+			int(stats.get("previous_instability", 0)),
+			int(stats.get("bonus", 0)))
 	var exe_path := _maze_core_path()
 	var out_path := ProjectSettings.globalize_path("user://maze_stats.json")
 
@@ -446,6 +460,9 @@ func _run_maze_core_stats(stats: Dictionary) -> Dictionary:
 	return parsed
 
 func _run_maze_core_expansion(player_cell: Vector2i) -> Dictionary:
+	# The browser cannot start maze_core; MazeCore.gd does the same work there.
+	if OS.has_feature("web"):
+		return MazeCore.expand(int(_maze.get("seed", int(Time.get_unix_time_from_system()))), player_cell)
 	var exe_path := _maze_core_path()
 	var out_path := ProjectSettings.globalize_path("user://maze_expanded.json")
 

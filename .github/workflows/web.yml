@@ -1,0 +1,47 @@
+name: Publish web build
+
+# Exports the game for the browser and puts it on GitHub Pages. Runs only when started by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+env:
+  GODOT: 4.6-stable
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot and its web templates
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSLo godot.zip $base/Godot_v${GODOT}_linux.x86_64.zip
+          curl -fsSLo templates.zip $base/Godot_v${GODOT}_export_templates.tpz
+          unzip -q godot.zip -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT}_linux.x86_64" "$RUNNER_TEMP/godot"
+          dir=~/.local/share/godot/export_templates/${GODOT/-/.}
+          mkdir -p "$dir"
+          unzip -qj templates.zip 'templates/web_nothreads_*' templates/version.txt -d "$dir"
+          rm godot.zip templates.zip
+      - name: Export
+        run: |
+          mkdir -p "$RUNNER_TEMP/web"
+          "$RUNNER_TEMP/godot" --headless --import
+          "$RUNNER_TEMP/godot" --headless --export-release Web "$RUNNER_TEMP/web/index.html"
+          test -s "$RUNNER_TEMP/web/index.pck" && test -s "$RUNNER_TEMP/web/index.wasm"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/web
+      - id: pages
+        uses: actions/deploy-pages@v4
