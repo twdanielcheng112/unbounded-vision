@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>失控視界 Unbounded Vision</title>
+<meta name="description" content="A 72-hour game-jam maze game: the more you explore, the closer the world gets to collapse.">
+$GODOT_HEAD_INCLUDE
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!-- Page around the exported game. Godot fills in the $GODOT_ names; the buttons send key presses, so touch screens can play too. -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#f3e3e3;font:16px/1.5 system-ui,"Noto Sans TC",sans-serif;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+#canvas{display:block;width:min(100vw,calc((100dvh - 72px)*16/9))!important;height:auto!important;aspect-ratio:16/9;outline:none;image-rendering:pixelated}
+#help{margin:0;font-size:14px;color:#c9aeb4;text-align:center;padding:0 16px}
+#status{position:fixed;inset:0;display:grid;place-content:center;gap:12px;background:#000;text-align:center;padding:24px}
+progress{width:min(70vw,320px);accent-color:#d98aa0}
+#pad{display:none}
+button{border:1px solid #ffffff55;background:#ffffff1f;color:#fff;font:600 20px/1 system-ui,sans-serif;border-radius:16px;touch-action:none;-webkit-tap-highlight-color:transparent}
+button.on{background:#d98aa0;color:#000}
+@media (pointer:coarse){
+ #help{display:none}
+ #pad{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px 20px}
+ #dirs{display:grid;grid-template:repeat(3,58px)/repeat(3,58px);gap:4px}
+ [data-k=ArrowUp]{grid-area:1/2}[data-k=ArrowLeft]{grid-area:2/1}[data-k=ArrowRight]{grid-area:2/3}[data-k=ArrowDown]{grid-area:3/2}
+ #acts{display:grid;gap:14px;justify-items:center}
+ [data-k=KeyE]{width:92px;height:92px;border-radius:50%}
+ [data-k=KeyR]{padding:12px 16px;font-size:15px}
+}
+@media (pointer:coarse) and (orientation:landscape){
+ #canvas{width:min(100vw,calc(100dvh*16/9))!important}
+ #pad{position:fixed;inset:auto 0 68px;pointer-events:none;padding:0 12px;opacity:.75}
+ #pad button{pointer-events:auto}
+}
+</style></head><body>
+<canvas id="canvas" tabindex="0" width="1280" height="720">這個瀏覽器無法顯示遊戲。 This browser cannot show the game.</canvas>
+<p id="help">方向鍵或 WASD 移動，E 互動或關閉訊息，R 重新開始。沒有反應時先點一下畫面。<br>Arrow keys or WASD to move, E to interact or close a message, R to restart.</p>
+<div id="pad"><div id="dirs">
+<button data-k="ArrowUp" aria-label="上">▲</button><button data-k="ArrowLeft" aria-label="左">◀</button><button data-k="ArrowRight" aria-label="右">▶</button><button data-k="ArrowDown" aria-label="下">▼</button></div>
+<div id="acts"><button data-k="KeyE">互動</button><button data-k="KeyR">重新開始</button></div></div>
+<div id="status"><div id="msg">載入中，大約 54 MB<br>Loading, about 54 MB</div><progress id="bar"></progress></div>
+<script src="$GODOT_URL"></script>
+<script>
+{
+  const msg = document.getElementById('msg'), bar = document.getElementById('bar'), canvas = document.getElementById('canvas')
+  const fail = (e) => { console.error(e); bar.remove(); msg.textContent = '遊戲打不開 Could not start: ' + (e && e.message || e) }
+  const engine = new Engine($GODOT_CONFIG)
+  engine.startGame({ onProgress: (now, all) => { if (now > 0 && all > 0) { bar.max = all; bar.value = now } } })
+    .then(() => document.getElementById('status').remove(), fail)
+  const keys = { ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], KeyE: ['e', 69], KeyR: ['r', 82] }
+  for (const b of document.querySelectorAll('#pad button')) {
+    const send = (type) => canvas.dispatchEvent(new KeyboardEvent(type, { code: b.dataset.k, key: keys[b.dataset.k][0], keyCode: keys[b.dataset.k][1], bubbles: true, cancelable: true }))
+    const up = () => { if (b.classList.contains('on')) { b.classList.remove('on'); send('keyup') } }
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); canvas.focus(); b.classList.add('on'); send('keydown') })
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) b.addEventListener(t, up)
+  }
+  document.addEventListener('contextmenu', (e) => e.preventDefault())
+}
+</script>
+</body></html>
